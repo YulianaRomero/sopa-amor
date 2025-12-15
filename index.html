@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Sopa de letras fija</title>
+    <style>
+      body {
+        font-family: "Arial", sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: #f0f4f8;
+        padding: 20px;
+        position: relative;
+      }
+
+      h1 {
+        color: #333;
+        margin-bottom: 20px;
+      }
+
+      #contenedor {
+        position: relative;
+        width: fit-content;
+        margin: 0 auto;
+      }
+
+      #sopa {
+        display: grid;
+        grid-template-columns: repeat(12, 40px);
+        grid-template-rows: repeat(12, 40px);
+        gap: 3px;
+        margin-bottom: 20px;
+        background: #fff;
+        padding: 10px;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        user-select: none;
+        width: fit-content;
+        margin: 0 auto;
+      }
+
+      #sopa div {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+        font-weight: bold;
+        text-transform: uppercase;
+        font-size: 18px;
+        cursor: pointer;
+        transition: background 0.3s, color 0.3s;
+      }
+
+      .seleccionado {
+        background-color: rgba(200, 200, 200, 0.5);
+      }
+
+      ul.palabras {
+        list-style: none;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      ul.palabras li {
+        padding: 5px 10px;
+        background: #eee;
+        border-radius: 5px;
+        cursor: default;
+      }
+      ul.palabras li.encontrada {
+        text-decoration: line-through;
+        opacity: 0.6;
+      }
+
+      /* Colores por palabra */
+      .UNICO {
+        background-color: #955f20;
+        color: white;
+      }
+      .QUERIDO {
+        background-color: rgba(49, 137, 226, 0.7);
+        color: white;
+      }
+      .TRANQUILO {
+        background-color: rgba(215, 41, 55, 0.7);
+        color: white;
+      }
+      .SEGURO {
+        background-color: rgba(15, 155, 78, 0.7);
+        color: white;
+      }
+      .AMADO {
+        background-color: rgba(219, 112, 5, 0.855);
+        color: white;
+      }
+      .ENPAZ {
+        background-color: #dddd62;
+        color: white;
+      }
+      .FELIZ {
+        background-color: rgba(235, 52, 131, 0.7);
+        color: white;
+      }
+      .LIBRE {
+        background-color: rgba(178, 0, 209, 0.7);
+        color: white;
+      }
+
+      /* Mensaje de felicitación */
+      #mensaje {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        transform: translateY(-50%);
+        width: 100%; /* 👈 mismo ancho que la sopa */
+        background: rgba(255, 255, 255, 0.95);
+        padding: 30px 20px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        font-size: 18px;
+        font-weight: bold;
+        color: #ff1493;
+        display: none;
+        text-align: center;
+        z-index: 1000;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Cuando estoy contigo mi corazón se siente:</h1>
+
+    <div id="contenedor">
+      <div id="sopa"></div>
+
+      <div id="mensaje">
+        <div>¡FELICITACIONES MI AMOR! ❤️</div>
+        <br
+         style="font-size:14px; line-height:1.4; color:#444; font-weight:normal;">
+          Esta sopa no es un juego cualquiera… es una pequeña confesión 💌<br /><br />
+
+          Contigo me siento tranquila, segura, amada y en paz. Me haces muy
+          feliz.
+          No puse estas palabras al azar. Cada una describe cómo me siento
+          cuando estoy contigo.
+          Gracias por ser mi lugar seguro. Te quiero más de lo que estas
+          palabras pueden decir.
+        </br>
+      </div>
+
+      <ul class="palabras">
+        <li data-palabra="TRANQUILO">Tranquilo</li>
+        <li data-palabra="SEGURO">Seguro</li>
+        <li data-palabra="AMADO">Amado</li>
+        <li data-palabra="ENPAZ">En paz</li>
+        <li data-palabra="FELIZ">Feliz</li>
+        <li data-palabra="LIBRE">Libre</li>
+        <li data-palabra="UNICO">Único</li>
+        <li data-palabra="QUERIDO">Querido</li>
+      </ul>
+    </div>
+
+    <audio
+      id="audio"
+      src="https://www.soundjay.com/human/applause-01.mp3"
+    ></audio>
+
+    <script>
+      // --- Función pseudoaleatoria con semilla ---
+      function aleatorioSemilla(seed) {
+        const x = Math.sin(seed++) * 10000;
+        return x - Math.floor(x);
+      }
+     let seed = Date.now();
+
+      // --- Palabras y configuración ---
+      const palabras = Array.from(
+        document.querySelectorAll(".palabras li")
+      ).map((li) => li.dataset.palabra.replace(/\s+/g, "").toUpperCase());
+
+      const filas = 12;
+      const columnas = 12;
+      const sopa = Array.from({ length: filas }, () =>
+        Array(columnas).fill("")
+      );
+      const posicionesPalabras = {};
+
+      const direcciones = [
+        [0, 1],
+        [1, 0],
+      ]; // solo derecha y abajo
+
+      function colocarPalabra(palabra) {
+        let colocada = false;
+        while (!colocada) {
+          const dir =
+            direcciones[
+              Math.floor(aleatorioSemilla(seed) * direcciones.length)
+            ];
+          seed++;
+          const fila = Math.floor(aleatorioSemilla(seed) * filas);
+          seed++;
+          const col = Math.floor(aleatorioSemilla(seed) * columnas);
+          seed++;
+
+          let puede = true;
+          for (let i = 0; i < palabra.length; i++) {
+            const x = fila + dir[0] * i;
+            const y = col + dir[1] * i;
+            if (
+              x < 0 ||
+              x >= filas ||
+              y < 0 ||
+              y >= columnas ||
+              (sopa[x][y] !== "" && sopa[x][y] !== palabra[i])
+            ) {
+              puede = false;
+              break;
+            }
+          }
+          if (puede) {
+            posicionesPalabras[palabra] = [];
+            for (let i = 0; i < palabra.length; i++) {
+              const x = fila + dir[0] * i;
+              const y = col + dir[1] * i;
+              sopa[x][y] = palabra[i];
+              posicionesPalabras[palabra].push([x, y]);
+            }
+            colocada = true;
+          }
+        }
+      }
+
+      palabras.forEach((p) => colocarPalabra(p));
+
+      const letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      for (let i = 0; i < filas; i++) {
+        for (let j = 0; j < columnas; j++) {
+          if (sopa[i][j] === "")
+            sopa[i][j] =
+              letras[Math.floor(aleatorioSemilla(seed) * letras.length)];
+          seed++;
+        }
+      }
+
+      // --- Crear elementos HTML ---
+      const contenedor = document.getElementById("sopa");
+      const celdas = [];
+      for (let i = 0; i < filas; i++) {
+        celdas[i] = [];
+        for (let j = 0; j < columnas; j++) {
+          const celda = document.createElement("div");
+          celda.textContent = sopa[i][j];
+          contenedor.appendChild(celda);
+          celdas[i][j] = celda;
+          celda.dataset.fila = i;
+          celda.dataset.col = j;
+        }
+      }
+
+      // --- Lógica de selección ---
+      let seleccionando = false;
+      let seleccionActual = [];
+
+      function esEnLinea(start, end) {
+        const dx = end.dataset.fila - start.dataset.fila;
+        const dy = end.dataset.col - start.dataset.col;
+        return (dx === 0 && dy >= 0) || (dy === 0 && dx >= 0);
+      }
+
+      contenedor.addEventListener("mousedown", (e) => {
+        if (e.target.tagName === "DIV") {
+          seleccionando = true;
+          seleccionActual = [e.target];
+          e.target.classList.add("seleccionado");
+        }
+      });
+
+      contenedor.addEventListener("mouseover", (e) => {
+        if (
+          seleccionando &&
+          e.target.tagName === "DIV" &&
+          !seleccionActual.includes(e.target)
+        ) {
+          if (
+            seleccionActual.length === 1 ||
+            esEnLinea(seleccionActual[0], e.target)
+          ) {
+            seleccionActual.push(e.target);
+            e.target.classList.add("seleccionado");
+          }
+        }
+      });
+
+      document.addEventListener("mouseup", (e) => {
+        if (seleccionando) {
+          const palabraSeleccionada = seleccionActual
+            .map((c) => c.textContent)
+            .join("");
+          palabras.forEach((p) => {
+            if (p === palabraSeleccionada) {
+              posicionesPalabras[p].forEach(([x, y]) => {
+                celdas[x][y].classList.add(p);
+              });
+              document
+                .querySelector(`.palabras li[data-palabra="${p}"]`)
+                .classList.add("encontrada");
+            }
+          });
+
+          const todasEncontradas = palabras.every((p) => {
+            return document
+              .querySelector(`.palabras li[data-palabra="${p}"]`)
+              .classList.contains("encontrada");
+          });
+
+          if (todasEncontradas) {
+            document.getElementById("mensaje").style.display = "block";
+            document.getElementById("audio").play();
+          }
+
+          seleccionActual.forEach((c) => c.classList.remove("seleccionado"));
+          seleccionActual = [];
+          seleccionando = false;
+        }
+      });
+    </script>
+  </body>
+</html>
