@@ -265,71 +265,73 @@
       }
 
       // --- Lógica de selección ---
-      let seleccionando = false;
-      let seleccionActual = [];
+     let seleccionando = false;
+let seleccionActual = [];
 
-      function esEnLinea(start, end) {
-        const dx = end.dataset.fila - start.dataset.fila;
-        const dy = end.dataset.col - start.dataset.col;
-        return (dx === 0 && dy >= 0) || (dy === 0 && dx >= 0);
-      }
+function esEnLinea(start, end) {
+  const dx = end.dataset.fila - start.dataset.fila;
+  const dy = end.dataset.col - start.dataset.col;
+  return (dx === 0 && dy >= 0) || (dy === 0 && dx >= 0);
+}
 
-      contenedor.addEventListener("mousedown", (e) => {
-        if (e.target.tagName === "DIV") {
-          seleccionando = true;
-          seleccionActual = [e.target];
-          e.target.classList.add("seleccionado");
-        }
+contenedor.addEventListener("pointerdown", (e) => {
+  if (e.target.tagName === "DIV") {
+    seleccionando = true;
+    seleccionActual = [e.target];
+    e.target.classList.add("seleccionado");
+  }
+});
+
+contenedor.addEventListener("pointermove", (e) => {
+  if (
+    seleccionando &&
+    e.target.tagName === "DIV" &&
+    !seleccionActual.includes(e.target)
+  ) {
+    if (
+      seleccionActual.length === 1 ||
+      esEnLinea(seleccionActual[0], e.target)
+    ) {
+      seleccionActual.push(e.target);
+      e.target.classList.add("seleccionado");
+    }
+  }
+});
+
+document.addEventListener("pointerup", () => {
+  if (!seleccionando) return;
+
+  const palabraSeleccionada = seleccionActual
+    .map((c) => c.textContent)
+    .join("");
+
+  palabras.forEach((p) => {
+    if (p === palabraSeleccionada) {
+      posicionesPalabras[p].forEach(([x, y]) => {
+        celdas[x][y].classList.add(p);
       });
+      document
+        .querySelector(`.palabras li[data-palabra="${p}"]`)
+        .classList.add("encontrada");
+    }
+  });
 
-      contenedor.addEventListener("mouseover", (e) => {
-        if (
-          seleccionando &&
-          e.target.tagName === "DIV" &&
-          !seleccionActual.includes(e.target)
-        ) {
-          if (
-            seleccionActual.length === 1 ||
-            esEnLinea(seleccionActual[0], e.target)
-          ) {
-            seleccionActual.push(e.target);
-            e.target.classList.add("seleccionado");
-          }
-        }
-      });
+  const todasEncontradas = palabras.every((p) =>
+    document
+      .querySelector(`.palabras li[data-palabra="${p}"]`)
+      .classList.contains("encontrada")
+  );
 
-      document.addEventListener("mouseup", (e) => {
-        if (seleccionando) {
-          const palabraSeleccionada = seleccionActual
-            .map((c) => c.textContent)
-            .join("");
-          palabras.forEach((p) => {
-            if (p === palabraSeleccionada) {
-              posicionesPalabras[p].forEach(([x, y]) => {
-                celdas[x][y].classList.add(p);
-              });
-              document
-                .querySelector(`.palabras li[data-palabra="${p}"]`)
-                .classList.add("encontrada");
-            }
-          });
+  if (todasEncontradas) {
+    document.getElementById("mensaje").style.display = "block";
+    document.getElementById("audio").play();
+  }
 
-          const todasEncontradas = palabras.every((p) => {
-            return document
-              .querySelector(`.palabras li[data-palabra="${p}"]`)
-              .classList.contains("encontrada");
-          });
+  seleccionActual.forEach((c) => c.classList.remove("seleccionado"));
+  seleccionActual = [];
+  seleccionando = false;
+});
 
-          if (todasEncontradas) {
-            document.getElementById("mensaje").style.display = "block";
-            document.getElementById("audio").play();
-          }
-
-          seleccionActual.forEach((c) => c.classList.remove("seleccionado"));
-          seleccionActual = [];
-          seleccionando = false;
-        }
-      });
     </script>
   </body>
 </html>
